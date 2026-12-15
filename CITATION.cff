@@ -2,7 +2,7 @@ cff-version: 1.2.0
 title: "EntroRR-AF"
 message: "Please cite the software version and commit used in your analysis."
 type: software
-version: "1.0.0"
+version: "1.0.1"
 license: MIT
 repository-code: "https://github.com/zLongZz/EntroRR-AF"
 authors:

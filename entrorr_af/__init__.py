@@ -4,4 +4,4 @@ from .waveform import classify_ecg, classify_record
 
 __all__ = ["K0_THRESHOLD", "classify_peaks", "classify_peak_train",
            "classify_ecg", "classify_record"]
-__version__ = "1.0.0"
+__version__ = "1.0.1"

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "entrorr-af"
-version = "1.0.0"
+version = "1.0.1"
 description = "Rule-based AF, SR and unclassified labels for 60-second ECG windows"
 readme = "README.md"
 requires-python = ">=3.10"
