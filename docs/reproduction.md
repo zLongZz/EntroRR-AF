@@ -4,7 +4,9 @@
 
 Run the examples from the repository root. The installable package contains only the inference path. The study directory holds analysis code and requires the checkout. No study recordings, annotations, individual predictions, hospital directories, manuscript files or optional review model are distributed. The study scripts include numerical parameters for the manuscript comparisons.
 
-For the original direct dependency versions use Python 3.14.5 in a fresh virtual environment:
+For the manuscript snapshot, check out `v1.0.0` before installing. The waveform and CSV walkthroughs, AFDB count check and masked-array handling were added later. The RR decision rule and K0 threshold are unchanged.
+
+For the original direct dependency versions use Python 3.14.5 in a fresh virtual environment.
 
 ```bash
 python -m pip install -r requirements-study.txt
@@ -52,6 +54,8 @@ Look for `"matches_published_counts": true`. Exit code 0 indicates agreement wit
 ## Independent evaluation
 
 The [Icentia11k dataset](https://doi.org/10.13026/kk0v-r952) supplied a separate 32-person calibration pool and an 800-person confirmation group. Each person contributed 69 full minutes from the first segment. Only 11,264 AF and 13,266 SR minutes had full references for the two-class comparison. All 55,200 minutes contributed to overall coverage.
+
+At K0, patient-averaged correct-output rates were 96.74% for AF and 88.27% for SR. Their mean was 92.50%. U remained in both denominators. Coverage was 98.37% across all 55,200 minutes. These estimates describe the selected cohort. The separate K8 analysis reached 92.81% balanced correct output and missed two coverage criteria.
 
 ### Run the Icentia11k comparison on a separate sample
 

@@ -6,11 +6,30 @@ import unittest
 import numpy as np
 import wfdb
 
-from entrorr_af import classify_ecg, classify_record
+from entrorr_af import classify_ecg, classify_peaks, classify_record
 from study.replay import reference
 
 
 class WaveformTests(unittest.TestCase):
+    def test_masked_waveform_counts_as_missing_source(self):
+        fs = 200
+        for dtype in (float, np.int16):
+            raw = np.zeros(fs * 60, dtype=dtype)
+            for mask in (True, np.arange(raw.size) == 17):
+                x = np.ma.array(raw, mask=mask)
+                self.assertEqual(classify_ecg(x, fs), classify_peaks(None, fs))
+        self.assertEqual(classify_ecg(np.ma.array(raw, mask=False), fs),
+                         classify_ecg(raw, fs))
+
+    def test_reject_complex_waveform(self):
+        with self.assertRaisesRegex(ValueError, "real"):
+            classify_ecg(np.zeros(12000, dtype=complex), 200)
+
+    def test_waveform_rate_limit_does_not_apply_to_peaks(self):
+        with self.assertRaisesRegex(ValueError, "40 Hz"):
+            classify_ecg(np.linspace(0, 1, 2400), 40)
+        self.assertEqual(classify_peaks([], 40)["unresolved_reason"], "zero_source_peaks")
+
     def test_own_wfdb_record(self):
         fs = 200
         samples = np.arange(60 * fs)

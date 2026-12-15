@@ -1,6 +1,8 @@
 # From a 60 s window to one label
 
-A waveform window contains exactly 60 × fs samples of one lead in millivolts. XQRS runs independently in each window. When R peaks are supplied, the detector is skipped. Both paths use the same decision function. A waveform containing a NaN yields a missing-source U. Infinities, invalid dimensions and invalid peak coordinates raise errors, as do detector failures.
+A waveform window contains exactly 60 × fs samples of one lead in millivolts. XQRS runs independently in each window. When R peaks are supplied, the detector is skipped. Both paths use the same decision function. Use a real-valued one-dimensional array and an integer sampling rate in Hz. The 20 Hz cutoff in XQRS requires a rate above 40 Hz. This is a filter constraint, not a validated range. A NaN or masked sample yields a missing-source U. Complex amplitudes, unmasked infinities, invalid dimensions and invalid peak coordinates raise errors.
+
+For the original v1.0.0 tag, convert masked inputs explicitly with `np.ma.asarray(ecg_mv, dtype=float).filled(np.nan)` before classification. The original array conversion could discard the mask.
 
 ## RR filtering and matching
 
@@ -30,6 +32,15 @@ The implementation keeps the original order of arithmetic operations. Larger E v
 | Finite E | AF if E ≥ K0, otherwise SR | `finite` |
 
 The JSON representation stores null for nonfinite or missing E. Inspect `entropy_state` before interpreting null. A 30 s peak gap is a quality flag, independent of the decision. An entire minute without detected peaks has a gap of 60 s. For missing source data the gap is unknown.
+
+## Check a new recording format
+
+- Confirm the lead, native sampling rate, voltage scale and continuity. WFDB files can use V, mV or microvolts. The array API expects mV. Retain missing samples in place. Zero filling or dropping rows can change the result.
+- Verify `peak_count` and `max_gap_s` against representative waveforms before running a cohort. A different sampling rate may change the detected peaks. If you have verified peaks, use the peak API with their original sample indices.
+- For one complete minute, pass `None` to `classify_peaks` when the source is missing and `[]` when the detector ran but found no peaks. Batch peak coordinates alone cannot distinguish these cases. Keep missing windows separate in the analysis.
+- Evaluate AF, SR and U against the target dataset’s own reference definitions. A successful import establishes no accuracy estimate.
+
+A sampling-rate check used channel 0 of all 23 AFDB waveforms, with 60-second windows starting at 1 and 20 minutes. Relative to the original 250 Hz signal, repeating XQRS after `scipy.signal.resample_poly(x, 2, 1)` at 500 Hz gave the same label in 42 of 46 windows. At 1,000 Hz (factor 4), 29 of 46 labels agreed. XQRS found no peaks in 0, 2 and 14 windows at 250, 500 and 1,000 Hz, respectively. Scaling the original peak indices and sampling rate together preserved all 46 decisions at both rates. This checks sensitivity to resampling. It does not measure performance on native 500 or 1,000 Hz recordings.
 
 ## Interpreting waveform warnings
 

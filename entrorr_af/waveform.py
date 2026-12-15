@@ -30,13 +30,21 @@ def _verified_detector():
 def classify_ecg(ecg_mv, fs):
     """Classify exactly 60 seconds of 1-D single-lead ECG in millivolts."""
     fs = _rate(fs)
-    signal = np.asarray(ecg_mv, dtype=float)
-    if signal.shape != (60 * fs,):
+    samples = np.asanyarray(ecg_mv)
+    if samples.shape != (60 * fs,):
         raise ValueError("Expected exactly 60 seconds of single-lead ECG")
+    if np.iscomplexobj(samples):
+        raise ValueError("ECG amplitudes must be real")
+    # Convert before filling so integer masks can also represent missing samples.
+    if np.ma.isMaskedArray(samples):
+        samples = samples.astype(float).filled(np.nan)
+    signal = np.asarray(samples, dtype=float)
     if np.isinf(signal).any():
         raise ValueError("Infinite ECG amplitude")
     if np.isnan(signal).any():
         return classify_peaks(None, fs)
+    if fs <= 40:
+        raise ValueError("XQRS uses a 20 Hz upper cutoff and needs a sampling rate above 40 Hz")
     detector = _verified_detector()(sig=signal, fs=fs)
     detector.detect(verbose=False)
     return classify_peaks(detector.qrs_inds, fs)
