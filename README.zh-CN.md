@@ -1,6 +1,6 @@
 # EntroRR-AF
 
-[English](README.md) · [算法细节](docs/method.md) · [复现说明](docs/reproduction.md) · [开发流程](CONTRIBUTING.md)
+[English](README.md) · [投稿版本 v1.0.0](https://github.com/zLongZz/EntroRR-AF/releases/tag/v1.0.0) · [自动测试](https://github.com/zLongZz/EntroRR-AF/actions/workflows/tests.yml) · [算法细节](docs/method.md) · [复现说明](docs/reproduction.md) · [开发流程](CONTRIBUTING.md)
 
 EntroRR-AF 将长程心电按完整的 60 秒窗口划分，逐窗输出房颤（AF）、窦性心律（SR）或未判（U）。已有 R 峰时可以直接接入，无需重新检峰。只有单导联心电时，程序用 WFDB 4.3.1 的 XQRS 在每个窗口独立定位 R 峰。
 
@@ -8,7 +8,14 @@ EntroRR-AF 将长程心电按完整的 60 秒窗口划分，逐窗输出房颤�
 
 ## 快速试用
 
-在 macOS 或 Linux 上，使用 Python 3.10 或更新版本运行以下命令。
+使用 Python 3.10 或更高版本。**仅安装论文对应版本**时，在已安装 Git 的虚拟环境中运行以下两条命令。
+
+```bash
+python -m pip install 'git+https://github.com/zLongZz/EntroRR-AF.git@v1.0.0'
+python -m entrorr_af --demo
+```
+
+**需要示例和研究复算脚本**时，直接使用下面的主分支安装方式。合成波形示例和 AFDB 计数核验命令在 v1.0.0 发布后加入，分类代码及 K0 阈值保持不变。以下命令适用于 macOS 或 Linux。
 
 ```bash
 git clone https://github.com/zLongZz/EntroRR-AF.git
@@ -40,10 +47,25 @@ for row in classify_peak_train(train, fs, n_samples=12100):
 
 单窗输入为窗内全部原始 R 峰的整数样点坐标，按时间严格递增，范围为左闭右开区间 `[0, 60*fs)`。请勿传入 RR 间期、秒数或毫秒数。批量处理使用从整条记录起点计算的峰坐标，另传真实记录长度。程序保留无峰的完整窗口，舍弃末尾不足一分钟的部分。若整窗源信号缺失，请单独传入 `None`。空列表 `[]` 表示已检峰但未发现峰。
 
-### 已有单导联波形或 WFDB 文件
+### 无需下载心电数据的波形示例
 
 ```bash
 python -m pip install '.[ecg]'
+python examples/waveform.py
+```
+
+示例生成 200 Hz 的合成脉冲信号，分别通过数组、临时 WFDB 文件和命令行读取，核对逐窗输出。最后一秒不足整窗，程序只输出前两分钟。各列依次为起始样点、终止样点（不含）、判决、检出峰数及熵状态。
+
+```text
+0 12000 SR 59 finite
+12000 24000 AF 62 finite
+```
+
+### 已有单导联波形或 WFDB 文件
+
+安装上述波形依赖后，可将命令中的路径换成本地记录路径。
+
+```bash
 entrorr-af data/ltafdb/24 --lead 0 --start 46080
 entrorr-af data/ltafdb/24 --lead 0 --all > labels.jsonl
 ```
@@ -52,7 +74,9 @@ entrorr-af data/ltafdb/24 --lead 0 --all > labels.jsonl
 
 ## 如何判断输出是否可用
 
-先读 `rhythm`，若为 U，查看 `unresolved_reason`。随后核查 `kept_rr_count`、`template_starts`、`short_matches` 和 `long_matches`。当 `entropy_state` 为 `zero_long_matches` 时，熵为正无穷，JSON 中写成 null，判决为 AF。缺峰达到 30 秒时，`gap_at_least_30s` 为真，原判决仍保留。下游研究应单独制定信号质量标准。
+先读 `rhythm`，若为 U，查看 `unresolved_reason`。随后核查 `kept_rr_count`、`template_starts`、`short_matches` 和 `long_matches`。当 `entropy_state` 为 `zero_long_matches` 时，熵为正无穷，JSON 中写成 null，判决为 AF。缺峰达到 30 秒时，`gap_at_least_30s` 为真，原判决仍保留。下游研究应单独制定信号质量标准。RR 序列规则并不能确认窦性心律。用于 HRV 分析时，请将 SR 输出作为候选窗口，进一步核查节律和心搏质量。
+
+若 WFDB 的 XQRS 初始化出现除零警告，请保留警告并检查对应波形、检出峰和有效 RR 数。不能仅凭该警告决定窗口标签。
 
 ## 代码结构与复算入口
 
@@ -68,6 +92,10 @@ entrorr-af data/ltafdb/24 --lead 0 --all > labels.jsonl
 安装波形依赖后，在仓库根目录运行 `python -m unittest discover -s tests -v`。测试不依赖真实心电。研究复算需按[复现说明](docs/reproduction.md)准备各数据库。AFDB 只比较整窗 AFIB 与整窗 N，N 不能解释为经确认的窦律。Icentia11k 需自行选定样本，每人一个首段记录。仓库不提供受试者清单或院内数据。
 
 在已准备好 Icentia11k 样本的目录上运行 `python -m study.icentia data/icentia-selected --historical`。结果中的 `R1_minus_historical_K8_pp` 是论文主比较，原样本的平衡正确输出率提高 11.43 个百分点。`K8_minus_K0_pp` 只比较 R1 校准前后，原样本提高 0.30 个百分点。研究对照中的逻辑回归系数仅用于复算，默认分类器不加载这些参数。
+
+### 核对 AFDB 参考标签
+
+将 AFDB 1.0.0 中 23 条有波形的记录及配套 `.hea`、`.atr` 文件放入 `data/afdb`，运行 `python -m study.verify_afdb data/afdb`。预期输出 `matches_published_counts` 为 `true`。完整的 2,760 窗均接受分类，其中 2,637 窗纳入参考比较。另 123 窗包括整窗房扑 30 窗、混合节律 70 窗和起始参考缺失 23 窗。参考未纳入比较与分类器输出 U 是两个独立概念。详见[核对方法和预期结果](docs/reproduction.md#verify-the-afdb-counts)。
 
 ## 开发过程与当前状态
 

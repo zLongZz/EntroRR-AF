@@ -37,6 +37,18 @@ Use [MIT-BIH Atrial Fibrillation Database](https://physionet.org/content/afdb/1.
 | N | 134 | 1,488 | 26 |
 | Outside the comparison | 25 | 98 | 0 |
 
+### Verify the AFDB counts
+
+From the current `main` checkout, run the following command after installing the ECG extra. This additional check was introduced after v1.0.0. The original `study.replay` command above works on both versions.
+
+```bash
+python -m study.verify_afdb data/afdb
+```
+
+The verifier reuses the same waveform replay and separately inspects the rhythm annotations of excluded minutes. It checks the table above and the 30 AFL, 70 mixed and 23 missing-at-start minutes. All 2,760 minutes receive a model output. Only 2,637 enter the AFIB versus N comparison. The 26 U outputs belong to the N row. Excluded reference windows can still have a definite output.
+
+Look for `"matches_published_counts": true`. Exit code 0 indicates agreement with the aggregate counts. Code 1 indicates a count mismatch. Code 2 indicates an input or command error. Check that the directory contains all 23 waveform records and their matching annotations, with no unrelated waveforms. Matching totals do not establish per-window agreement.
+
 ## Independent evaluation
 
 The [Icentia11k dataset](https://doi.org/10.13026/kk0v-r952) supplied a separate 32-person calibration pool and an 800-person confirmation group. Each person contributed 69 full minutes from the first segment. Only 11,264 AF and 13,266 SR minutes had full references for the two-class comparison. All 55,200 minutes contributed to overall coverage.
@@ -126,6 +138,8 @@ For paired percentage-point differences call `evaluate(method, comparator)` with
 ## Release verification
 
 The standalone implementation was checked against frozen research outputs before release. The 74,734 peak windows consist of 17,326 source, 2,208 calibration-pool and 55,200 confirmation windows. K0 labels, entropy states, finite E values, B counts and 30 s gap flags matched. A separate pass from channel-0 waveforms reproduced all 17,326 source references and scores and all 2,760 AFDB references and labels. The source windows overlap between these checks.
+
+A subsequent replay from the 800 first-segment waveforms reproduced the reference categories, K0 labels, entropy states and finite scores for all 55,200 confirmation minutes. This verification used the original cohort. The membership list is not distributed.
 
 All nine outputs of the same-peak comparison function matched the stored labels or their specified transformations on 55,200 confirmation windows. The historical detector was replayed on all 55,200 confirmation minutes. Labels at K0 and across all 20 K8 scenarios matched the archived historical outputs.
 

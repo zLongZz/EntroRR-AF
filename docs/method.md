@@ -31,6 +31,12 @@ The implementation keeps the original order of arithmetic operations. Larger E v
 
 The JSON representation stores null for nonfinite or missing E. Inspect `entropy_state` before interpreting null. A 30 s peak gap is a quality flag, independent of the decision. An entire minute without detected peaks has a gap of 60 s. For missing source data the gap is unknown.
 
+## Interpreting waveform warnings
+
+WFDB 4.3.1 can report `divide by zero encountered in divide` when XQRS normalizes a local segment whose computed norm is zero during initialization. Keep the warning visible. Check the waveform, detected peaks, retained intervals and decision reason for that minute. The warning does not itself assign a label. Matching a previous run establishes reproducibility, but it cannot validate the detected beats.
+
+An SR output identifies a candidate minute. Regular ventricular timing can occur in other rhythms. Check rhythm and beat quality independently before downstream HRV analysis.
+
 ## Reproducibility notes
 
 The waveform adapter verifies the WFDB version, the SHA-256 of the XQRS source module and its configuration defaults. If verification fails, reinstall the unmodified WFDB 4.3.1 distribution. Changing the detector or the window alignment may change the RR series. Validate any such change separately.

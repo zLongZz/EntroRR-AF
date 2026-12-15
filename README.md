@@ -1,12 +1,12 @@
 # EntroRR-AF
 
-[中文说明](README.zh-CN.md) · [Decision rule](docs/method.md) · [Study reproduction](docs/reproduction.md) · [Development](CONTRIBUTING.md)
+[中文说明](README.zh-CN.md) · [v1.0.0 release](https://github.com/zLongZz/EntroRR-AF/releases/tag/v1.0.0) · [Tests](https://github.com/zLongZz/EntroRR-AF/actions/workflows/tests.yml) · [Decision rule](docs/method.md) · [Study reproduction](docs/reproduction.md) · [Development](CONTRIBUTING.md)
 
 EntroRR-AF labels **one complete minute** of single-lead ECG or existing R peaks as atrial fibrillation (`AF`), sinus rhythm (`SR`) or unclassified (`U`). Each decision includes the corrected RR entropy, match counts, peak gaps and a reason for abstention. The peak-based path requires only NumPy.
 
 This repository contains the standalone **R1** classifier for the research manuscript *EntroRR-AF: A Lightweight, Rule-Based Atrial Fibrillation Classifier for Long-Term ECG Analysis*. Version 1.0.0 is the software release number. R1 identifies the algorithm and K0 identifies its fixed source threshold. No trained model or network connection is needed at inference.
 
-> Research software. A minute label cannot establish a patient diagnosis, AF burden or the suitability of the entire recording for HRV analysis. Keep unclassified minutes visible in your analysis.
+> Research software. A minute label cannot establish a patient diagnosis, AF burden or the suitability of the entire recording for HRV analysis. Treat SR outputs as candidates for review. RR timing alone cannot verify sinus rhythm. Keep unclassified minutes visible in your analysis.
 
 ## Which code should I run?
 
@@ -20,7 +20,14 @@ The standalone release excludes the parent pipeline's optional review model. Unc
 
 ## Quick start
 
-Use Python 3.10 or newer. From a fresh checkout in a shell on macOS or Linux:
+Use Python 3.10 or newer. To install **only the manuscript version** in a virtual environment with Git available, run:
+
+```bash
+python -m pip install 'git+https://github.com/zLongZz/EntroRR-AF.git@v1.0.0'
+python -m entrorr_af --demo
+```
+
+For **examples and study scripts**, use the current checkout instead. The commands below are for macOS or Linux. The synthetic waveform example and AFDB verification command were added after the v1.0.0 tag. The inference code and K0 threshold are unchanged.
 
 ```bash
 git clone https://github.com/zLongZz/EntroRR-AF.git
@@ -61,10 +68,25 @@ for row in classify_peak_train(train, fs, n_samples=12100):
 
 Use **integer sample indices** in increasing order. For one minute, subtract the window start and keep peaks in `[0, 60*fs)`. Pass the full peak list before RR filtering. The API distinguishes missing input (`None`) from a completed detection with no peaks (`[]`). Use the true recording length for batch processing so empty minutes are preserved. If you know that a minute contains missing source data, handle it explicitly with `classify_peaks(None, fs)`.
 
-### Single-lead ECG or WFDB files
+### Test the waveform path without downloading a recording
 
 ```bash
 python -m pip install '.[ecg]'
+python examples/waveform.py
+```
+
+This example generates two minutes of artificial pulses at 200 Hz and a one-second tail. It checks agreement between the array API, a temporary WFDB file and the command line. It prints start and stop samples, label, detected peak count and entropy state. Only complete minutes appear.
+
+```text
+0 12000 SR 59 finite
+12000 24000 AF 62 finite
+```
+
+### Single-lead ECG or WFDB files
+
+With the ECG extra installed, use a local recording. The following example requires the [Long Term AF Database](https://physionet.org/content/ltafdb/1.0.0/) record 24.
+
+```bash
 # Set RECORD to a local WFDB path, without .hea or .dat
 RECORD=data/ltafdb/24
 entrorr-af "$RECORD" --lead 0 --start 46080
@@ -92,6 +114,8 @@ At the fixed K0 threshold, patient-averaged correct-output rates in the 800-pers
 
 Eight-person recalibration (K8) was a separate experiment. It achieved 92.81% balanced correct output, but two prespecified coverage criteria were missed. The combined success criterion was not met. See [study reproduction and limitations](docs/reproduction.md) for the comparison and data requirements.
 
+To verify the AFDB reference categories and output counts on local data, run `python -m study.verify_afdb data/afdb`. See the [expected counts and exclusions](docs/reproduction.md#verify-the-afdb-counts). A reference outside the comparison and a classifier abstention are counted separately.
+
 ## Repository map
 
 | Path | Purpose |
@@ -102,7 +126,7 @@ Eight-person recalibration (K8) was a separate experiment. It achieved 92.81% ba
 | [study/replay.py](study/replay.py) and [threshold.py](study/threshold.py) | LTAFDB fitting, AFDB replay and cutoff selection |
 | [study/icentia.py](study/icentia.py) and [metrics.py](study/metrics.py) | K0 and K8 evaluation, paired bootstrap and SR selection |
 | [study/historical.py](study/historical.py) and [comparators.py](study/comparators.py) | Historical detector, same-peak rules and sensitivity checks |
-| [examples/](examples/) | Runnable synthetic peak sequences |
+| [examples/](examples/) | Synthetic peak and waveform examples |
 | [tests/](tests/) | Synthetic input, algorithm boundary and statistical tests |
 | [docs/](docs/) | Methods, study design and reproduction limits |
 
