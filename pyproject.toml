@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "entrorr-af"
+version = "1.0.0"
+description = "Rule-based AF, SR and unclassified labels for 60-second ECG windows"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = ["numpy>=1.26.4"]
+keywords = ["atrial fibrillation", "ECG", "RR intervals", "entropy", "Holter"]
+
+[project.optional-dependencies]
+ecg = ["wfdb==4.3.1"]
+
+[project.scripts]
+entrorr-af = "entrorr_af.__main__:main"
+
+[project.urls]
+Repository = "https://github.com/zLongZz/EntroRR-AF"
+Issues = "https://github.com/zLongZz/EntroRR-AF/issues"
+
+[tool.setuptools]
+packages = ["entrorr_af"]

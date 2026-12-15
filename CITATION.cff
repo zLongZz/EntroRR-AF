@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+title: "EntroRR-AF"
+message: "Please cite the software version and commit used in your analysis."
+type: software
+version: "1.0.0"
+license: MIT
+repository-code: "https://github.com/zLongZz/EntroRR-AF"
+authors:
+  - family-names: Zheng
+    given-names: Kai
+  - family-names: Lei
+    given-names: Yujian
+  - family-names: Liu
+    given-names: Guanzheng
+abstract: "Rule-based classification of complete 60-second ECG windows from single-lead waveforms or existing R peaks using corrected RR entropy."
