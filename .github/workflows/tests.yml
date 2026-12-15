@@ -16,6 +16,7 @@ jobs:
       - name: Install the peak-only package
         run: |
           python -m pip install .
+          python examples/three_minutes.py
           cd "$RUNNER_TEMP"
           entrorr-af --demo
           python -c 'import sys, entrorr_af; assert "wfdb" not in sys.modules'

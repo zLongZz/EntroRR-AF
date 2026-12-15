@@ -47,3 +47,5 @@ class WaveformTests(unittest.TestCase):
         self.assertEqual(reference(times, tags, 205, 305, False), "AF")
         self.assertEqual(reference(times, tags, 305, 405, False), "unknown")
         self.assertEqual(reference(times, tags, 200, 210, True), "unknown")
+        self.assertEqual(reference([0], ["(J"], 0, 30, False), "unknown")
+        self.assertEqual(reference([0, 20], ["(N", "(AFL"], 0, 30, False), "unknown")

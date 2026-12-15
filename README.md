@@ -8,6 +8,16 @@ This repository contains the standalone **R1** classifier for the research manus
 
 > Research software. A minute label cannot establish a patient diagnosis, AF burden or the suitability of the entire recording for HRV analysis. Keep unclassified minutes visible in your analysis.
 
+## Which code should I run?
+
+| Input or goal | Entry point | Dependencies |
+| --- | --- | --- |
+| Existing R peaks, one minute or a full recording | `classify_peaks` or `classify_peak_train` | NumPy |
+| Single-lead waveform or local WFDB record | `classify_ecg`, `classify_record` or `entrorr-af` | Install the `ecg` extra |
+| Refit the source cutoff or check archived K8 thresholds on a separate sample | [Study scripts](docs/reproduction.md) | Checkout with the `ecg` extra |
+
+The standalone release excludes the parent pipeline's optional review model. Unclassified minutes stay unclassified. The separate study folder contains the historical detector and a fitted logistic comparator for benchmarking. Neither is imported by the inference package.
+
 ## Quick start
 
 Use Python 3.10 or newer. From a fresh checkout in a shell on macOS or Linux:
@@ -22,6 +32,16 @@ python -m entrorr_af --demo
 ```
 
 On Windows, activate the virtual environment with `.venv\Scripts\Activate.ps1` in PowerShell. The demo generates a synthetic sequence. Expect `SR`, 59 retained intervals, 57 template starts, 513 short and 513 long matches, and an entropy near −5.1841. No ECG file is needed.
+
+Run `python examples/three_minutes.py` for a batch example. It generates three minutes of synthetic input and prints the start sample, decision, retained RR count and reason for U.
+
+```text
+0 SR 59 -
+6000 AF 63 -
+12000 U 0 zero_source_peaks
+```
+
+These are software checks on artificial peak sequences. They do not measure performance on ECGs.
 
 ### Existing R peaks
 
@@ -78,12 +98,17 @@ Eight-person recalibration (K8) was a separate experiment. It achieved 92.81% ba
 | --- | --- |
 | [entrorr_af/core.py](entrorr_af/core.py) | Peak validation, RR filtering, entropy, K0 decision and batch processing |
 | [entrorr_af/waveform.py](entrorr_af/waveform.py) | WFDB input, voltage conversion and XQRS version checks |
-| [entrorr_af/__main__.py](entrorr_af/__main__.py) | Command-line interface and synthetic example |
-| [study/](study/) | Public waveform replay, threshold selection and paired evaluation |
+| [`entrorr_af/__main__.py`](entrorr_af/__main__.py) | Command-line interface and synthetic example |
+| [study/replay.py](study/replay.py) and [threshold.py](study/threshold.py) | LTAFDB fitting, AFDB replay and cutoff selection |
+| [study/icentia.py](study/icentia.py) and [metrics.py](study/metrics.py) | K0 and K8 evaluation, paired bootstrap and SR selection |
+| [study/historical.py](study/historical.py) and [comparators.py](study/comparators.py) | Historical detector, same-peak rules and sensitivity checks |
+| [examples/](examples/) | Runnable synthetic peak sequences |
 | [tests/](tests/) | Synthetic input, algorithm boundary and statistical tests |
 | [docs/](docs/) | Methods, study design and reproduction limits |
 
-Run `python -m unittest discover -s tests -v` after installing the ECG extra. See [development notes](CONTRIBUTING.md) for the workflow.
+Run `python -m unittest discover -s tests -v` after installing the ECG extra.
+
+For the development history, validation scope and contribution workflow, see [CONTRIBUTING.md](CONTRIBUTING.md). For dataset links, reference definitions and expected outputs, see [Reproducing the study](docs/reproduction.md).
 
 ## Citation and license
 
